@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đang xác thực với SnapSave...</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f9f9f9;
+            color: #333;
+            text-align: center;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #fe2c55;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .btn-retry {
+            display: none;
+            margin-top: 20px;
+            padding: 12px 24px;
+            background-color: #fe2c55;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="loader" id="loader"></div>
+    <h2 id="status-text">Đang quay trở lại ứng dụng SnapSave...</h2>
+    <p style="color: #666; max-width: 80%;">Nếu ứng dụng không tự động mở, vui lòng nhấn vào nút bên dưới.</p>
+    
+    <a href="#" id="retry-btn" class="btn-retry">Mở SnapSave</a>
+
+    <script>
+        // 1. Lấy toàn bộ query params từ URL do TikTok callback về
+        const queryString = window.location.search;
+        const urlParams = new URLSearchParams(queryString);
+        
+        // TikTok thường trả về 'code' và 'state'
+        const code = urlParams.get('code');
+        
+        if (code) {
+            // 2. Tạo Deep Link trỏ về App theo đúng scheme đã cấu hình trong AndroidManifest
+            // Giữ nguyên các params để app xử lý trọn vẹn luồng (như check chống nhiễu CSRF bằng 'state')
+            const deepLink = `snapsave://oauth-callback${queryString}`;
+            
+            // Cập nhật link cho nút bấm dự phòng
+            const retryBtn = document.getElementById('retry-btn');
+            retryBtn.href = deepLink;
+
+            // 3. Thực hiện tự động redirect về app
+            window.location.href = deepLink;
+
+            // Phòng trường hợp trình duyệt chặn tự động mở, hiện nút bấm sau 2.5 giây
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('status-text').innerText = 'Kết nối hoàn tất!';
+                retryBtn.style.display = 'inline-block';
+            }, 2500);
+
+        } else {
+            // Trường hợp user từ chối quyền hoặc lỗi không thấy code
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('status-text').innerText = 'Không tìm thấy mã xác thực hoặc bạn đã hủy yêu cầu.';
+            document.getElementById('status-text').style.color = '#ff3b30';
+        }
+    </script>
+</body>
+</html>
